@@ -8,6 +8,14 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@4.10.0/dist/css/adminlte.min.css" />
+    <style>
+      /* section header rows inside the family table */
+      #family tr.group-row td { background: var(--bs-secondary-bg); font-weight: 600; }
+      /* the searched horse's own row */
+      #family tr.self-row td { background: var(--bs-primary-bg-subtle); }
+      .rel-badge { font-size: .75rem; font-weight: 500; }
+      .horse-link { cursor: pointer; }
+    </style>
   </head>
   <body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
     <div class="app-wrapper">
@@ -56,15 +64,22 @@
         </div>
         <div class="app-content">
           <div class="container-fluid">
-            <div class="card">
-              <div class="card-header"><h5 class="card-title">Search Dam and Year Foaled</h5></div>
+            <!-- ===== SEARCH CARD ===== -->
+            <div class="card mb-3">
+              <div class="card-header"><h5 class="card-title">Search by Name or Dam</h5></div>
               <div class="card-body">
-		Search by Dam and Year of Birth of the horse you want to search for.
-                <form id="search-form" class="row g-2 mb-3" autocomplete="off">
-                  <div class="col-sm-6">
-                    <input id="dam" class="form-control" placeholder="Dam name" required>
+                Search by the horse's name, or by its dam. YOB is always the year the horse you're looking for was foaled.
+                <form id="search-form" class="row g-2 mb-3 mt-1" autocomplete="off">
+                  <div class="col-sm-2">
+                    <select id="mode" class="form-select">
+                      <option value="name">Name</option>
+                      <option value="dam">Dam</option>
+                    </select>
                   </div>
-                  <div class="col-sm-3">
+                  <div class="col-sm-5">
+                    <input id="term" class="form-control" placeholder="Horse name" required>
+                  </div>
+                  <div class="col-sm-2">
                     <input type="number" id="yob" class="form-control" placeholder="YOB (optional)">
                   </div>
                   <div class="col-sm-3">
@@ -80,12 +95,36 @@
                       <th>Dam</th>
                       <th>Sire</th>
                       <th>Sales</th>
+                      <th></th>
                     </tr>
                   </thead>
                   <tbody id="results"></tbody>
                 </table>
               </div>
             </div>
+
+            <!-- ===== FAMILY CARD (1st + 2nd dam relations) ===== -->
+            <div class="card" id="family-card" hidden>
+              <div class="card-header"><h5 class="card-title" id="family-title">Family</h5></div>
+              <div class="card-body">
+                <p id="family-status" class="text-body-secondary"></p>
+                <table class="table table-sm" id="family">
+                  <thead>
+                    <tr>
+                      <th>Relation</th>
+                      <th>Name</th>
+                      <th>YOB</th>
+                      <th>Sex</th>
+                      <th>Sire</th>
+                      <th>Dam</th>
+                      <th>Sales</th>
+                    </tr>
+                  </thead>
+                  <tbody id="family-results"></tbody>
+                </table>
+              </div>
+            </div>
+
             <script src="index.js"></script>
             <script>
               const abs = p => new URL(p, document.baseURI).toString();
@@ -109,30 +148,77 @@
               document.getElementById("status").textContent = "Error: " + err;
             });
 
+            // ---------- shared helpers ----------
+
+            const money = n => "$" + Number(n).toLocaleString("en-US");
+            const describeSale = r => {
+                let result = r.status;
+                if (r.status === "SOLD" && r.price != null) result = money(r.price);
+                else if (r.status === "RNA" && r.price != null) result = "RNA (" + money(r.price) + ")";
+                else if (r.status === "PRIVATE") result = "Private" + (r.price != null ? " " + money(r.price) : "");
+                else if (r.status === "OUT") result = "Out";
+                return `${r.company ?? ""} ${r.sale_name ?? ""} - Hip ${r.hip} - ${result}` +
+                  (r.status === "SOLD" && r.buyer ? ` (${r.buyer})` : "");
+              };
+
+            // rows come back one per sale; fold them into one entry per horse
+            const groupSales = rows => {
+              const horses = new Map();
+              for (const r of rows) {
+                if (!horses.has(r.horse_id)) horses.set(r.horse_id, { ...r, sales: [] });
+                if (r.hip != null) horses.get(r.horse_id).sales.push(r);
+              }
+              return horses;
+            };
+
+            const fillSalesCell = (cell, sales) => {
+              if (sales.length === 0) {
+                cell.textContent = "No sales";
+                cell.className = "text-body-secondary";
+              }
+              for (const sale of sales) {
+                const line = document.createElement("div");
+                line.textContent = describeSale(sale);
+                if (sale.status != "SOLD") line.className = "text-body-secondary";
+                cell.appendChild(line);
+              }
+            };
+
+            // placeholder text changes with the Name / Dam dropdown
+            document.getElementById("mode").addEventListener("change", e => {
+              document.getElementById("term").placeholder = e.target.value === "dam" ? "Dam name" : "Horse name";
+            });
+
+            // ---------- 1. search by Name or Dam (+ YOB of the subject horse) ----------
+
             document.getElementById("search-form").addEventListener("submit", async e => {
               e.preventDefault();
-              const dam = normalize(document.getElementById("dam").value);
+              const mode = document.getElementById("mode").value;
+              const term = normalize(document.getElementById("term").value);
               const yob = document.getElementById("yob").value;
               const status = document.getElementById("status");
               const tbody = document.getElementById("results");
-              if (!db || !dam) return;
+              if (!db || !term) return;
 
               status.textContent = "Searching...";
               tbody.innerHTML = "";
+              document.getElementById("family-card").hidden = true;
 
-              //Dam names... starting with what was typed
+              // h = the subject horse, d = its dam. Name mode matches h, Dam mode matches d.
+              // Either way, YOB filters h (the horse being looked for).
+              const matchCol = mode === "dam" ? "d.name_norm" : "h.name_norm";
               let inner = `
-                SELECT h.horse_id, h.name, h.year_foaled, d.name AS dam, d.name_norm AS dam_norm, s.name AS sire
-                FROM horses d
-                JOIN horses h ON h.dam_id = d.horse_id
+                SELECT h.horse_id, h.name, h.year_foaled, d.name AS dam, s.name AS sire, ${matchCol} AS match_norm
+                FROM horses h
+                ${mode === "dam" ? "JOIN" : "LEFT JOIN"} horses d ON d.horse_id = h.dam_id
                 LEFT JOIN horses s ON s.horse_id = h.sire_id
-                WHERE d.name_norm >= ? and d.name_norm < ?`;
-              const params = [dam, dam + "\uffff"];
+                WHERE ${matchCol} >= ? AND ${matchCol} < ?`;
+              const params = [term, term + "￿"];
               if (yob) {
                 inner += " AND h.year_foaled = ?";
                 params.push(Number(yob));
               }
-              inner += " ORDER BY d.name_norm, h.year_foaled DESC LIMIT 100";
+              inner += ` ORDER BY ${matchCol}, h.year_foaled DESC LIMIT 100`;
 
               const sql = `
                 SELECT f.*, sa.hip, sa.status, sa.price, sa.buyer, sa.horse_type,
@@ -140,52 +226,190 @@
                 FROM (${inner}) f
                 LEFT JOIN sales sa ON sa.horse_id = f.horse_id
                 LEFT JOIN sale_events e ON e.sale_id = sa.sale_id
-                ORDER BY f.dam_norm, f.year_foaled DESC, f.horse_id, e.start_date, e.sale_id`;
-
-              const money = n => "$" + Number(n).toLocaleString("en-US");
-              const describeSale = r => {
-                  let result = r.status;
-                  if (r.status === "SOLD" && r.price != null) result = money(r.price);
-                  else if (r.status === "RNA" && r.price != null) result = "RNA (" + money(r.price) + ")";
-                  else if (r.status === "PRIVATE") result = "Private" + (r.price != null ? " " + money(r.price) : "");
-                  else if (r.status === "OUT") result = "Out";
-                  return `${r.company ?? ""} ${r.sale_name ?? ""} - Hip ${r.hip} - ${result}` +
-                    (r.status === "SOLD" && r.buyer ? ` (${r.buyer})` : "");
-                };
+                ORDER BY f.match_norm, f.year_foaled DESC, f.horse_id, e.start_date, e.sale_id`;
 
               try {
-                const rows = await db.query(sql, params);
-
-                const horses = new Map();
-                for (const r of rows) {
-                  if(!horses.has(r.horse_id)) horses.set(r.horse_id, { ...r, sales: [] });
-                  if(r.hip != null) horses.get(r.horse_id).sales.push(r);
-                }
+                const horses = groupSales(await db.query(sql, params));
 
                 for (const h of horses.values()) {
                   const tr = tbody.insertRow();
-                  for (const v of [h.name || "(unnamed)", h.year_foaled ?? "", h.dam, h.sire ?? ""]) {
+                  tr.dataset.horseId = h.horse_id;
+                  for (const v of [h.name || "(unnamed)", h.year_foaled ?? "", h.dam ?? "", h.sire ?? ""]) {
                     tr.insertCell().textContent = v;
                   }
-                  const cell = tr.insertCell();
-                  if (h.sales.length === 0) {
-                    cell.textContent = "No sales";
-                    cell.className = "text-body-secondary";
-                  }
-                  for (const sale of h.sales) {
-                    const line = document.createElement("div");
-                    line.textContent = describeSale(sale);
-                    if (sale.status != "SOLD") line.className = "text body-secondary";
-                    cell.appendChild(line);
-                  }
+                  fillSalesCell(tr.insertCell(), h.sales);
+
+                  // button to load this horse's 1st/2nd dam family
+                  const btn = document.createElement("button");
+                  btn.className = "btn btn-sm btn-outline-primary";
+                  btn.textContent = "Family";
+                  btn.addEventListener("click", () => showFamily(h.horse_id));
+                  tr.insertCell().appendChild(btn);
                 }
                 const n = horses.size;
                 status.textContent = n === 100 ? "First 100 matches. Be more specific for less results."
                   : `${n} match${n === 1 ? "" : "es"}`;
+
+                // only one hit? go straight to its family
+                if (n === 1) showFamily(horses.keys().next().value);
               } catch (err) {
                 status.textContent = "Error: " + err;
               }
             });
+
+            // ---------- 2 + 3. relations through the 1st and 2nd dam ----------
+            //
+            //   s = subject horse, d = its dam (1st dam), d.dam_id = 2nd dam
+            //   rel codes:
+            //     self          the searched horse
+            //     dam           1st dam
+            //     full_sib      same dam + same sire as subject
+            //     half_sib      same dam, different sire
+            //     2nd_dam       dam's dam
+            //     dam_full_sib  other produce of the 2nd dam, same sire as the 1st dam
+            //     dam_half_sib  other produce of the 2nd dam, different sire
+            //     cousin        produce of the 2nd dam's other daughters (via_id = that daughter)
+
+            const FAMILY_SQL = `
+              WITH s AS (SELECT horse_id, sire_id, dam_id FROM horses WHERE horse_id = ?),
+              d AS (SELECT h.horse_id, h.sire_id, h.dam_id FROM horses h JOIN s ON h.horse_id = s.dam_id),
+              fam(horse_id, rel, grp, rank, via_id) AS (
+                SELECT horse_id, 'self', 0, 0, NULL FROM s
+                UNION ALL
+                SELECT horse_id, 'dam', 1, 0, NULL FROM d
+                UNION ALL
+                SELECT h.horse_id, CASE WHEN h.sire_id = s.sire_id THEN 'full_sib' ELSE 'half_sib' END, 1, 1, NULL
+                  FROM horses h JOIN s ON h.dam_id = s.dam_id
+                  WHERE h.horse_id <> s.horse_id
+                UNION ALL
+                SELECT dam_id, '2nd_dam', 2, 0, NULL FROM d WHERE dam_id IS NOT NULL
+                UNION ALL
+                SELECT h.horse_id, CASE WHEN h.sire_id = d.sire_id THEN 'dam_full_sib' ELSE 'dam_half_sib' END, 2, 1, NULL
+                  FROM horses h JOIN d ON h.dam_id = d.dam_id
+                  WHERE h.horse_id <> d.horse_id
+                UNION ALL
+                SELECT g.horse_id, 'cousin', 2, 2, a.horse_id
+                  FROM d
+                  JOIN horses a ON a.dam_id = d.dam_id AND a.horse_id <> d.horse_id
+                  JOIN horses g ON g.dam_id = a.horse_id
+              )
+              SELECT f.horse_id, f.rel, f.grp, f.via_id,
+                h.name, h.year_foaled, h.sex,
+                si.name AS sire, dm.name AS dam, v.name AS via,
+                sa.hip, sa.status, sa.price, sa.buyer, sa.horse_type,
+                e.company, e.sale_name, e.start_date
+              FROM fam f
+              JOIN horses h ON h.horse_id = f.horse_id
+              LEFT JOIN horses si ON si.horse_id = h.sire_id
+              LEFT JOIN horses dm ON dm.horse_id = h.dam_id
+              LEFT JOIN horses v ON v.horse_id = f.via_id
+              LEFT JOIN sales sa ON sa.horse_id = f.horse_id
+              LEFT JOIN sale_events e ON e.sale_id = sa.sale_id
+              ORDER BY f.grp, f.rank, v.year_foaled, f.via_id, h.year_foaled, f.horse_id, e.start_date, e.sale_id`;
+
+            // F = filly, M = mare -> female; C/H/G/R/S -> male; anything else unknown
+            const sexWord = (sex, female, male, unknown) =>
+              ["F", "M"].includes(sex) ? female : ["C", "H", "G", "R", "S"].includes(sex) ? male : unknown;
+
+            const relationLabel = h => {
+              const sib = sexWord(h.sex, "sister", "brother", "sibling");
+              switch (h.rel) {
+                case "self":         return "Searched horse";
+                case "dam":          return "1st dam";
+                case "full_sib":     return "Full " + sib;
+                case "half_sib":     return "Half " + sib + " (1st dam)";
+                case "2nd_dam":      return "2nd dam";
+                case "dam_full_sib": return "Dam's full " + sib;
+                case "dam_half_sib": return "Dam's half " + sib;
+                case "cousin":       return "Out of " + (h.via || "dam's sibling") + " (2nd dam's daughter)";
+                default:             return h.rel;
+              }
+            };
+
+            const relationColor = rel =>
+              rel === "self" ? "text-bg-primary"
+              : rel === "dam" || rel === "2nd_dam" ? "text-bg-dark"
+              : rel === "full_sib" || rel === "half_sib" ? "text-bg-success"
+              : "text-bg-secondary";
+
+            async function showFamily(horseId) {
+              const card = document.getElementById("family-card");
+              const status = document.getElementById("family-status");
+              const tbody = document.getElementById("family-results");
+              card.hidden = false;
+              status.textContent = "Loading family...";
+              tbody.innerHTML = "";
+
+              // highlight the chosen row in the search results
+              for (const tr of document.querySelectorAll("#results tr")) {
+                tr.classList.toggle("table-active", tr.dataset.horseId == horseId);
+              }
+
+              try {
+                const horses = groupSales(await db.query(FAMILY_SQL, [horseId]));
+                const all = [...horses.values()];
+                const self = all.find(h => h.rel === "self");
+                const dam = all.find(h => h.rel === "dam");
+                const dam2 = all.find(h => h.rel === "2nd_dam");
+
+                document.getElementById("family-title").textContent =
+                  `Family of ${self?.name || "(unnamed)"}${self?.year_foaled ? " (" + self.year_foaled + ")" : ""}`;
+
+                const groupTitles = [
+                  null,
+                  `1st dam: ${dam?.name ?? "unknown"}`,
+                  `2nd dam: ${dam2?.name ?? "unknown"}`
+                ];
+
+                let lastGrp = -1;
+                for (const h of all) {
+                  // section header each time we move into the next dam
+                  if (h.grp !== lastGrp && groupTitles[h.grp]) {
+                    const count = all.filter(x => x.grp === h.grp).length;
+                    const head = tbody.insertRow();
+                    head.className = "group-row";
+                    const td = head.insertCell();
+                    td.colSpan = 7;
+                    td.textContent = `${groupTitles[h.grp]} (${count} horse${count === 1 ? "" : "s"})`;
+                  }
+                  lastGrp = h.grp;
+
+                  const tr = tbody.insertRow();
+                  if (h.rel === "self") tr.className = "self-row";
+
+                  const badge = document.createElement("span");
+                  badge.className = "badge rel-badge " + relationColor(h.rel);
+                  badge.textContent = relationLabel(h);
+                  tr.insertCell().appendChild(badge);
+
+                  // name re-centres the family on that horse
+                  const nameCell = tr.insertCell();
+                  if (h.rel === "self") {
+                    nameCell.textContent = h.name || "(unnamed)";
+                    nameCell.className = "fw-semibold";
+                  } else {
+                    const a = document.createElement("a");
+                    a.className = "horse-link";
+                    a.textContent = h.name || "(unnamed)";
+                    a.title = "Show this horse's family";
+                    a.addEventListener("click", () => showFamily(h.horse_id));
+                    nameCell.appendChild(a);
+                  }
+
+                  for (const v of [h.year_foaled ?? "", h.sex ?? "", h.sire ?? "", h.dam ?? ""]) {
+                    tr.insertCell().textContent = v;
+                  }
+                  fillSalesCell(tr.insertCell(), h.sales);
+                }
+
+                const relatives = all.length - 1;
+                status.textContent = !dam ? "No dam on file for this horse, so no family to show."
+                  : `${relatives} relative${relatives === 1 ? "" : "s"} through the 1st and 2nd dam`;
+                card.scrollIntoView({ behavior: "smooth", block: "start" });
+              } catch (err) {
+                status.textContent = "Error: " + err;
+              }
+            }
             </script>
           </div>
         </div>
