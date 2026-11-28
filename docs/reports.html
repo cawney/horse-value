@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Reports | Horse Value</title>
+    <link href="css/style.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@4.10.0/dist/css/adminlte.min.css" />
+    <style>
+      .table td, .table th { white-space: nowrap; }
+      .num { text-align: right; font-variant-numeric: tabular-nums; }
+      tr.year-row td { background: var(--bs-secondary-bg); font-weight: 600; }
+      .gross-cell { position: relative; min-width: 160px; }
+      .gross-bar { position: absolute; top: 6px; bottom: 6px; left: 0; background: var(--bs-primary-bg-subtle); border-radius: 3px; }
+      .gross-cell span { position: relative; }
+      .company-badge { font-size: .75rem; font-weight: 500; }
+    </style>
+  </head>
+  <body class="layout-fixed sidebar-expand-lg bg-body-tertiary sidebar-collapse">
+    <div class="app-wrapper">
+      <nav class='app-header navbar navbar-expand bg-body'>
+        <div class="container-fluid">
+          <ul class="navbar-nav">
+            <li class='nav-item'>
+              <a href="#" class="nav-link" data-lte-toggle="sidebar" role="button">
+                <i class="bi bi-list"></i>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </nav>
+      <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+        <div class="sidebar-brand">
+          <a href="index.html" class="brand-link">
+            <span class="brand-text fw-light">Horse Value</span>
+          </a>
+        </div>
+        <div class="sidebar-wrapper">
+          <nav class="mt-2">
+            <ul class="nav sidebar-menu flex-column" data-lte-toggle="treeview" role="menu">
+              <li class="nav-item">
+                <a href="index.html" class="nav-link">
+                  <i class="nav-icon bi bi-speedometer"></i>
+                    <p>Dashboard</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="report.html" class="nav-link active">
+                  <i class="nav-icon bi bi-bar-chart"></i>
+                    <p>Reports</p>
+                </a>
+              </li>
+            </ul>
+          </nav>
+        </div>
+      </aside>
+
+      <main class="app-main">
+        <div class="app-content-header">
+          <div class="container-fluid">
+            <h3 class="mb-0">Reports</h3>
+          </div>
+        </div>
+        <div class="app-content">
+          <div class="container-fluid">
+
+            <!-------- SALES CARD -------->
+            <div class="card mb-3">
+              <div class="card-header"><h5 class="card-title">Sales in the database</h5></div>
+              <div class="card-body">
+                Every sale so far in the database is listed here along with some basic statistics per sale.
+                <div class="row g-2 mb-3 mt-1">
+                  <div class="col-sm-3">
+                    <select id="sales-company" class="form-select"><option value="">All companies</option></select>
+                  </div>
+                  <div class="col-sm-2">
+                    <select id="sales-year" class="form-select"><option value="">All years</option></select>
+                  </div>
+                </div>
+                <p id="sales-status" class="text-body-secondary">Loading database...</p>
+                <div class="table-responsive">
+                  <table class="table table-striped table-sm">
+                    <thead>
+                      <tr>
+                        <th>Sale</th>
+                        <th>Start date</th>
+                        <th class="num">Cataloged</th>
+                        <th class="num">Sold</th>
+                        <th class="num">RNA</th>
+                        <th class="num">Out</th>
+                        <th class="num">Gross</th>
+                        <th class="num">Average</th>
+                        <th class="num">Top price</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sales-results"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-------- SIRES CARD -------->
+            <div class="card mb-3" id="sires-card">
+              <div class="card-header"><h5 class="card-title">Leading sires</h5></div>
+              <div class="card-body">
+                Top 50 sires for the year, by the horses they sired that sold.
+                <div class="row g-2 mb-3 mt-1 rank-controls"></div>
+                <p class="text-body-secondary rank-status"></p>
+                <div class="table-responsive">
+                  <table class="table table-striped table-sm">
+                    <thead>
+                      <tr><th>#</th><th>Sire</th><th class="num">Sold</th><th>Gross</th><th class="num">Average</th><th class="num">Top price</th></tr>
+                    </thead>
+                    <tbody class="rank-results"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-------- BROODMARE SIRES CARD -------->
+            <div class="card mb-3" id="bms-card">
+              <div class="card-header"><h5 class="card-title">Leading broodmare sires</h5></div>
+              <div class="card-body">
+                Top 50 broodmare sires for the year: the sire of each sold horse's dam.
+                <div class="row g-2 mb-3 mt-1 rank-controls"></div>
+                <p class="text-body-secondary rank-status"></p>
+                <div class="table-responsive">
+                  <table class="table table-striped table-sm">
+                    <thead>
+                      <tr><th>#</th><th>Broodmare sire</th><th class="num">Sold</th><th>Gross</th><th class="num">Average</th><th class="num">Top price</th></tr>
+                    </thead>
+                    <tbody class="rank-results"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <script src="index.js"></script>
+    <script>
+      const abs = p => new URL(p, document.baseURI).toString();
+      let db = null;
+
+      // ---------- helpers ----------
+      // Database values are always escaped before they go into HTML
+      const esc = v => String(v ?? "").replace(/[&<>"']/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const money = v => v == null ? "—" : "$" + Math.round(v).toLocaleString("en-US");
+      const num = v => v == null ? "—" : Number(v).toLocaleString("en-US");
+      const options = (values, allLabel) =>
+        (allLabel ? `<option value="">${esc(allLabel)}</option>` : "") +
+        values.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join("");
+
+      // A hip counts as sold when it's SOLD or PRIVATE and has a price
+      const SOLD = "s.status IN ('SOLD','PRIVATE') AND s.price > 0";
+
+      // ---------- queries ----------
+      const YEARS_SQL = `
+        SELECT DISTINCT substr(start_date, 1, 4) AS y
+        FROM sale_events WHERE start_date IS NOT NULL
+        ORDER BY y DESC`;
+
+      const SALES_SQL = `
+        SELECT e.sale_id, e.company, e.sale_name, e.start_date,
+               COUNT(s.hip)                             AS cataloged,
+               SUM(CASE WHEN ${SOLD} THEN 1 ELSE 0 END) AS sold,
+               SUM(s.status = 'RNA')                    AS rna,
+               SUM(s.status = 'OUT')                    AS outs,
+               SUM(CASE WHEN ${SOLD} THEN s.price END)  AS gross,
+               MAX(CASE WHEN ${SOLD} THEN s.price END)  AS top
+        FROM sale_events e
+        LEFT JOIN sales s ON s.sale_id = e.sale_id
+        GROUP BY e.sale_id
+        ORDER BY e.start_date DESC, e.company, e.sale_name`;
+
+      const TYPES_SQL = `
+        SELECT DISTINCT horse_type FROM sales
+        WHERE horse_type IS NOT NULL ORDER BY horse_type`;
+
+      // kind: "sires" uses the horse's sire, "bms" uses the dam's sire
+      // order: "gross", "avg" (3+ sold), or "sold"
+      // params: [year start, next year start, horse_type, horse_type]
+      function rankSql(kind, order) {
+        const stallion = kind === "bms" ? "d.sire_id" : "h.sire_id";
+        const damJoin  = kind === "bms" ? "JOIN horses d ON d.horse_id = h.dam_id" : "";
+        const having   = order === "avg" ? "HAVING COUNT(*) >= 3" : "";
+        const orderBy  = { gross: "gross", avg: "avg", sold: "sold" }[order] || "gross";
+        return `
+          WITH sold AS (
+            SELECT s.price, ${stallion} AS stallion_id
+            FROM sales s
+            JOIN sale_events e ON e.sale_id = s.sale_id
+            JOIN horses h      ON h.horse_id = s.horse_id
+            ${damJoin}
+            WHERE e.start_date >= ? AND e.start_date < ?
+              AND ${SOLD}
+              AND (? = '' OR s.horse_type = ?)
+          )
+          SELECT st.horse_id, st.name, st.country,
+                 COUNT(*)        AS sold,
+                 SUM(sold.price) AS gross,
+                 AVG(sold.price) AS avg,
+                 MAX(sold.price) AS top
+          FROM sold
+          JOIN horses st ON st.horse_id = sold.stallion_id
+          GROUP BY sold.stallion_id
+          ${having}
+          ORDER BY ${orderBy} DESC
+          LIMIT 50`;
+      }
+
+      // ---------- sales list ----------
+      let allSales = [];
+
+      function drawSales() {
+        const company = document.getElementById("sales-company").value;
+        const year = document.getElementById("sales-year").value;
+        const rows = allSales.filter(r =>
+          (!company || r.company === company) &&
+          (!year || String(r.start_date || "").startsWith(year)));
+        const status = document.getElementById("sales-status");
+        status.textContent = rows.length ? `${num(rows.length)} sales` : "No sales match.";
+
+        let lastYear = null, html = "";
+        for (const r of rows) {
+          const y = r.start_date ? String(r.start_date).slice(0, 4) : "Undated";
+          if (y !== lastYear) { html += `<tr class="year-row"><td colspan="9">${esc(y)}</td></tr>`; lastYear = y; }
+          html += `<tr>
+            <td><span class="badge text-bg-secondary company-badge">${esc(r.company)}</span> ${esc(r.sale_name)}</td>
+            <td>${esc(r.start_date || "—")}</td>
+            <td class="num">${num(r.cataloged)}</td>
+            <td class="num">${num(r.sold)}</td>
+            <td class="num">${num(r.rna)}</td>
+            <td class="num">${num(r.outs)}</td>
+            <td class="num">${money(r.gross)}</td>
+            <td class="num">${money(r.sold ? r.gross / r.sold : null)}</td>
+            <td class="num">${money(r.top)}</td>
+          </tr>`;
+        }
+        document.getElementById("sales-results").innerHTML = html;
+      }
+
+      // ---------- rankings ----------
+      function setupRanking(kind, years, types) {
+        const card = document.getElementById(kind + "-card");
+        card.querySelector(".rank-controls").innerHTML = `
+          <div class="col-sm-2"><select class="form-select" data-f="year">${options(years)}</select></div>
+          <div class="col-sm-3"><select class="form-select" data-f="type">${options(types, "All horses")}</select></div>
+          <div class="col-sm-3"><select class="form-select" data-f="order">
+            <option value="gross">Rank by gross</option>
+            <option value="avg">Rank by average (3+ sold)</option>
+            <option value="sold">Rank by number sold</option>
+          </select></div>`;
+        card.querySelectorAll("select").forEach(s => s.addEventListener("change", () => drawRanking(kind)));
+      }
+
+      async function drawRanking(kind) {
+        const card = document.getElementById(kind + "-card");
+        const val = f => card.querySelector(`[data-f="${f}"]`).value;
+        const year = val("year"), type = val("type"), order = val("order");
+        const status = card.querySelector(".rank-status");
+        const tbody = card.querySelector(".rank-results");
+        if (!year) { status.textContent = "No dated sales yet."; return; }
+
+        status.textContent = "Loading...";
+        tbody.innerHTML = "";
+        try {
+          const rows = await db.query(rankSql(kind, order),
+            [`${year}-01-01`, `${Number(year) + 1}-01-01`, type, type]);
+          if (!rows.length) { status.textContent = "No horses sold for this year and filter."; return; }
+          const max = Math.max(...rows.map(r => r.gross || 0)) || 1;
+          status.textContent = `${year}${type ? ", " + type.toLowerCase() : ""}`;
+          tbody.innerHTML = rows.map((r, i) => `<tr>
+            <td>${i + 1}</td>
+            <td>${esc(r.name || "Unnamed")}${r.country ? ` <span class="text-body-secondary">(${esc(r.country)})</span>` : ""}</td>
+            <td class="num">${num(r.sold)}</td>
+            <td class="gross-cell"><div class="gross-bar" style="width:${(100 * (r.gross || 0) / max).toFixed(1)}%"></div><span>${money(r.gross)}</span></td>
+            <td class="num">${money(r.avg)}</td>
+            <td class="num">${money(r.top)}</td>
+          </tr>`).join("");
+        } catch (err) {
+          status.textContent = "Error: " + err;
+        }
+      }
+
+      // ---------- start ----------
+      // Same loader as index.html; the database is opened once and reused
+      createDbWorker(
+        [{ from: "jsonconfig", configUrl: abs("db-config.json?v=" + Date.now()) }],
+        abs("sqlite.worker.js"),
+        abs("sql-wasm.wasm")
+      ).then(async worker => {
+        db = worker.db;
+
+        const years = (await db.query(YEARS_SQL)).map(r => r.y);
+        allSales = await db.query(SALES_SQL);
+        const companies = [...new Set(allSales.map(r => r.company).filter(Boolean))].sort();
+        document.getElementById("sales-company").innerHTML = options(companies, "All companies");
+        document.getElementById("sales-year").innerHTML = options(years, "All years");
+        document.getElementById("sales-company").addEventListener("change", drawSales);
+        document.getElementById("sales-year").addEventListener("change", drawSales);
+        drawSales();
+
+        const types = (await db.query(TYPES_SQL)).map(r => r.horse_type);
+        setupRanking("sires", years, types);
+        setupRanking("bms", years, types);
+        await drawRanking("sires");   // one at a time; the worker runs one query at once
+        await drawRanking("bms");
+      }).catch(err => {
+        document.getElementById("sales-status").textContent = "Error: " + err;
+      });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/browser/overlayscrollbars.browser.es6.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/admin-lte@4.10.0/dist/js/adminlte.min.js"></script>
+  </body>
+</html>

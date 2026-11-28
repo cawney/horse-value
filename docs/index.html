@@ -46,7 +46,7 @@
                 </a>
               </li>
               <li class="nav-item">
-                <a href="#" class="nav-link">
+                <a href="/reports.html" class="nav-link">
                   <i class="nav-icon bi bi-bar-chart"></i>
                     <p>Reports</p>
                 </a>
@@ -64,7 +64,7 @@
         </div>
         <div class="app-content">
           <div class="container-fluid">
-            <!-- ===== SEARCH CARD ===== -->
+            <!-------- SEARCH CARD -------->
             <div class="card mb-3">
               <div class="card-header"><h5 class="card-title">Search by Name or Dam</h5></div>
               <div class="card-body">
@@ -103,7 +103,21 @@
               </div>
             </div>
 
-            <!-- ===== FAMILY CARD (1st + 2nd dam relations) ===== -->
+	    <!-------- THREE CROSS (OF THE SEARCH HORSE) -------->
+	    <div class="card" id="three-cross-card" hidden>
+	      <div class="card-header"><h5 class="card-title" id="three-cross-title">Three Cross</h5></div>
+	      <div class="card-body">
+                <table class="table table-sm" id="three-cross">
+		  <tr><td rowspan="4">SIRE</td><td rowspan="2">SIRE'S SIRE</td><td>SS Sire</td></tr>
+		  <tr>                                                         <td>SS Dam</td></tr>
+		  <tr>                         <td rowspan="2">SIRE'S DAM</td><td>SD Sire</td></tr>
+		  <tr>                                                         <td>SD Dam</td></tr>
+		  <tr><td rowspan="4">DAM</td><td rowspan="2">DAM'S SIRE</td><td>DS Sire</td></tr>
+		  <tr>                                                       <td>DS Dam</td></tr>
+		  <tr>                        <td rowspan="2">DAM'S DAM</td><td>DD Sire</td></tr>
+		  <tr>                                                      <td>DD Dam</td></tr>
+                </table>
+            <!-------- FAMILY CARD (1st + 2nd dam relations) -------->
             <div class="card" id="family-card" hidden>
               <div class="card-header"><h5 class="card-title" id="family-title">Family</h5></div>
               <div class="card-body">
