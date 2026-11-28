@@ -108,11 +108,12 @@
 	            <div class="card-header"><h5 class="card-title" id="three-cross-title">Three Cross</h5></div>
 	            <div class="card-body">
                 <table class="table table-sm" id="three-cross">
-       		        <tr><td rowspan="4">SIRE</td><td rowspan="2">SIRE'S SIRE</td><td>SS Sire</td></tr>
+                  <tr><td rowspan="8">SUBJECT HORSE</td></tr>
+       		        <tr><td rowspan="4" data-field="sire"></td><td rowspan="2">SIRE'S SIRE</td><td>SS Sire</td></tr>
 		              <tr>                                                         <td>SS Dam</td></tr>
       		        <tr>                         <td rowspan="2">SIRE'S DAM</td><td>SD Sire</td></tr>
 		              <tr>                                                         <td>SD Dam</td></tr>
-      		        <tr><td rowspan="4">DAM</td><td rowspan="2">DAM'S SIRE</td><td>DS Sire</td></tr>
+      		        <tr><td rowspan="4" data-field="dam"></td><td rowspan="2">DAM'S SIRE</td><td>DS Sire</td></tr>
 		              <tr>                                                       <td>DS Dam</td></tr>
 		              <tr>                        <td rowspan="2">DAM'S DAM</td><td>DD Sire</td></tr>
 		              <tr>                                                      <td>DD Dam</td></tr>
@@ -250,6 +251,8 @@
                 for (const h of horses.values()) {
                   const tr = tbody.insertRow();
                   tr.dataset.horseId = h.horse_id;
+                  tr.style.cursor = "pointer"; //For 3 three-cross
+                  tr.addEventListener("click", () showThreeCross(h.horse_id)); //for 3 Cross
                   for (const v of [h.name || "(unnamed)", h.year_foaled ?? "", h.dam ?? "", h.sire ?? ""]) {
                     tr.insertCell().textContent = v;
                   }
@@ -272,6 +275,31 @@
                 status.textContent = "Error: " + err;
               }
             });
+
+            // ---------- 1 A. three-cross --------------------
+
+            const THREE_CROSS_SQL = `
+              SELECT s.name AS sire, d.name AS dam,
+                     ss.name AS ss, sd.name AS sd, ds.name AS ds, dd.name AS dd,
+                     sss.name AS sss, ssd.name AS ssd, sds.name AS sds, sdd.name AS sdd,
+                     dss.name AS dss, dsd.name AS dsd, dds.name AS dds, ddd.name AS ddd
+              FROM horses h
+              LEFT JOIN horses s   ON s.horse_id   = h.sire_id
+              LEFT JOIN horses ss  ON ss.horse_id  = s.sire_id
+              LEFT JOIN horses sd  ON sd.horse_id  = s.dam_id
+              LEFT JOIN horses sss ON sss.horse_id = ss.sire_id
+              LEFT JOIN horses ssd ON ssd.horse_id = ss.dam_id
+              LEFT JOIN horses sds ON sds.horse_id = sd.sire_id
+              LEFT JOIN horses sdd ON sdd.horse_id = sd.dam_id
+              LEFT JOIN horses d   ON s.horse_id   = h.dam_id
+              LEFT JOIN horses ds  ON ds.horse_id  = d.sire_id
+              LEFT JOIN horses dd  ON dd.horse_id  = d.dam_id
+              LEFT JOIN horses dss ON dss.horse_id = ds.sire_id
+              LEFT JOIN horses dsd ON dsd.horse_id = ds.dam_id
+              LEFT JOIN horses dds ON dds.horse_id = dd.sire_id
+              LEFT JOIN horses ddd ON ddd.horse_id = dd.dam_id
+              WHERE h.horse_id = ?;
+                     `
 
             // ---------- 2 + 3. relations through the 1st and 2nd dam ----------
             //
@@ -347,6 +375,16 @@
               : rel === "dam" || rel === "2nd_dam" ? "text-bg-dark"
               : rel === "full_sib" || rel === "half_sib" ? "text-bg-success"
               : "text-bg-secondary";
+            
+
+            async function showThreeCross(horseId) {
+              const rows = await db.query(THREE_CROSS_SQL, [horse_id]) //big SQL for 3 Cross
+              const p = rows[0] || {};
+
+              for (const cell of document.querySelectorAll("#three-cross [data-field]")) {
+                  cell.textContent = p[cell.data-field.field] ?? "-" //a dash for unknown
+                }
+              }
 
             async function showFamily(horseId) {
               const card = document.getElementById("family-card");
