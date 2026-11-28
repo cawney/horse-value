@@ -252,7 +252,7 @@
                   const tr = tbody.insertRow();
                   tr.dataset.horseId = h.horse_id;
                   tr.style.cursor = "pointer"; //For 3 three-cross
-                  tr.addEventListener("click", () showThreeCross(h.horse_id)); //for 3 Cross
+                  tr.addEventListener("click", () => showThreeCross(h.horse_id)); //for 3 Cross
                   for (const v of [h.name || "(unnamed)", h.year_foaled ?? "", h.dam ?? "", h.sire ?? ""]) {
                     tr.insertCell().textContent = v;
                   }
