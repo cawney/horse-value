@@ -108,15 +108,14 @@
 	            <div class="card-header"><h5 class="card-title" id="three-cross-title">Three Cross</h5></div>
 	            <div class="card-body">
                 <table class="table table-sm" id="three-cross">
-                  <tr><td rowspan="8">SUBJECT HORSE</td></tr>
-       		        <tr><td rowspan="4" data-field="sire"></td><td rowspan="2">SIRE'S SIRE</td><td>SS Sire</td></tr>
-		              <tr>                                                         <td>SS Dam</td></tr>
-      		        <tr>                         <td rowspan="2">SIRE'S DAM</td><td>SD Sire</td></tr>
-		              <tr>                                                         <td>SD Dam</td></tr>
-      		        <tr><td rowspan="4" data-field="dam"></td><td rowspan="2">DAM'S SIRE</td><td>DS Sire</td></tr>
-		              <tr>                                                       <td>DS Dam</td></tr>
-		              <tr>                        <td rowspan="2">DAM'S DAM</td><td>DD Sire</td></tr>
-		              <tr>                                                      <td>DD Dam</td></tr>
+       		        <tr><td rowspan="8" data-field="subject"></td><td rowspan="4" data-field="sire"></td><td rowspan="2" data-field="ss"></td><td data-field="sss"></td></tr>
+		              <tr>                                                         <td data-field="ssd"></td></tr>
+      		        <tr>                         <td rowspan="2" data-field="sd"></td><td data-field="sds"></td></tr>
+		              <tr>                                                         <td data-field="sdd"></td></tr>
+      		        <tr><td rowspan="4" data-field="dam"></td><td rowspan="2" data-field="ds"></td><td data-field="dss"></td></tr>
+		              <tr>                                                       <td data-field="dsd"></td></tr>
+		              <tr>                        <td rowspan="2" data-field="dd"></td><td data-field="dds"></td></tr>
+		              <tr>                                                      <td data-field="ddd"></td></tr>
                 </table>
               </div>
             </div>
@@ -279,7 +278,7 @@
             // ---------- 1 A. three-cross --------------------
 
             const THREE_CROSS_SQL = `
-              SELECT s.name AS sire, d.name AS dam,
+              SELECT h.name AS subject, s.name AS sire, d.name AS dam,
                      ss.name AS ss, sd.name AS sd, ds.name AS ds, dd.name AS dd,
                      sss.name AS sss, ssd.name AS ssd, sds.name AS sds, sdd.name AS sdd,
                      dss.name AS dss, dsd.name AS dsd, dds.name AS dds, ddd.name AS ddd
