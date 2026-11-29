@@ -378,9 +378,11 @@
             
 
             async function showThreeCross(horseId) {
-              const rows = await db.query(THREE_CROSS_SQL, [horse_id]) //big SQL for 3 Cross
+              const card = document.getElementById("three-cross-card");
+              const rows = await db.query(THREE_CROSS_SQL, [horse_id]); //big SQL for 3 Cross
+              card.hidden = false;
               const p = rows[0] || {};
-
+              
               for (const cell of document.querySelectorAll("#three-cross [data-field]")) {
                   cell.textContent = p[cell.data-field.field] ?? "-" //a dash for unknown
                 }
