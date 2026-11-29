@@ -291,7 +291,7 @@
               LEFT JOIN horses ssd ON ssd.horse_id = ss.dam_id
               LEFT JOIN horses sds ON sds.horse_id = sd.sire_id
               LEFT JOIN horses sdd ON sdd.horse_id = sd.dam_id
-              LEFT JOIN horses d   ON s.horse_id   = h.dam_id
+              LEFT JOIN horses d   ON d.horse_id   = h.dam_id
               LEFT JOIN horses ds  ON ds.horse_id  = d.sire_id
               LEFT JOIN horses dd  ON dd.horse_id  = d.dam_id
               LEFT JOIN horses dss ON dss.horse_id = ds.sire_id
